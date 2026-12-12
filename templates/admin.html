@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% block title %}Admin{% endblock %}
+{% block content %}
+<section class="container page">
+  <div class="page-head">
+    <span class="eyebrow">SYSTEM CONTROL</span>
+    <h1>Admin console</h1>
+    <p class="muted">Manage Admin, Organizer, Checker and Participant access.</p>
+  </div>
+  <div class="role-summary">
+    {% for role, count in totals.items() %}
+    <div class="role-card {{ role }}"><span>{{ role }}</span><strong>{{ count }}</strong></div>
+    {% endfor %}
+  </div>
+  <div class="panel tablewrap">
+    <table class="plain">
+      <thead><tr><th>Name</th><th>Email</th><th>Current role</th><th>Change role</th></tr></thead>
+      <tbody>
+      {% for u in users %}
+      <tr>
+        <td><strong>{{ u.name }}</strong></td>
+        <td>{{ u.email }}</td>
+        <td><span class="role-badge {{ u.role }}">{{ u.role }}</span></td>
+        <td>
+          <form class="role-form" method="post" action="{{ url_for('update_user_role', uid=u.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <select name="role" aria-label="Role for {{ u.name }}">
+              {% for role in ('participant','checker','organizer','admin') %}
+              <option value="{{ role }}" {{ 'selected' if u.role == role }}>{{ role|title }}</option>
+              {% endfor %}
+            </select>
+            <button class="btn small">Update</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" class="empty">No users found.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="container auth"><div class="panel">
+  <p class="errcode">{{ code }}</p><h1>{{ title }}</h1><p class="muted">{{ desc }}</p>
+  <a class="btn primary" href="{{ url_for('index') }}">Back to the start</a>
+</div></section>
+{% endblock %}

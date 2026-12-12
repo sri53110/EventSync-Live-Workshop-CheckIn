@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}Arrivals board{% endblock %}
+{% block content %}
+<section class="container page">
+  <div class="page-head"><h1>Arrivals board</h1><p class="muted">Live attendance for selected sessions. Browse the session pages below; filters run on the server, and the bar shows when data was last refreshed.</p></div>
+  <div class="panel filters">
+    <label>Session<select id="sess"><option value="">All sessions</option>{% for s in sessions %}<option value="{{ s.id }}" {{ 'selected' if s.id == selected }}>{{ s.title }}</option>{% endfor %}</select></label>
+    <label>Search by name{% if user.role in ('organizer', 'admin') %} or email{% endif %}<input id="q" type="search" maxlength="60" placeholder="Start typing..."></label>
+    <label>Show<select id="st"><option value="all">Everyone</option><option value="checked_in">Checked in</option><option value="pending">Not here yet</option></select></label>
+  </div>
+  {% set pagination = session_pagination %}
+  {% set pagination_endpoint = 'live' %}
+  {% set pagination_args = {} %}
+  {% include "_pagination.html" %}
+  {% include "_board.html" %}
+</section>
+{% endblock %}

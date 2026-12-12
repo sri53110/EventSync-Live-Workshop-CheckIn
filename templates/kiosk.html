@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Check-in kiosk{% endblock %}
+{% block content %}
+<section class="container page">
+  <div class="page-head"><h1>Check-in kiosk</h1><p class="muted">Choose a session, type the participant's code and press Check in. Browse the session pages when needed. Repeat scans are safe and count only once.</p></div>
+  <div class="split">
+    <div class="panel">
+      {% if not sessions %}<p class="empty">No sessions exist yet. Ask an organizer to create one.</p>{% else %}
+      <label>Session<select id="sess">{% for s in sessions %}<option value="{{ s.id }}" {{ 'selected' if s.id == selected }}>{{ s.title }}{{ ' (closed)' if s.status == 'closed' }}</option>{% endfor %}</select></label>
+      {% set pagination = session_pagination %}
+      {% set pagination_endpoint = 'kiosk' %}
+      {% set pagination_args = {} %}
+      {% include "_pagination.html" %}
+      <form id="scan" class="stack" autocomplete="off">
+        <label>Participant code<input id="code" class="code-input" maxlength="9" placeholder="K7QX-4M2P" required autofocus inputmode="text"></label>
+        <button class="btn primary block">Check in</button>
+      </form>
+      <div id="result" class="result" hidden aria-live="polite"></div>{% endif %}
+    </div>
+    <div><h2>Latest arrivals</h2>{% include "_board.html" %}</div>
+  </div>
+</section>
+{% endblock %}

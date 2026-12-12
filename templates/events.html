@@ -1,0 +1,111 @@
+{% extends "base.html" %}{% block title %}Find event tickets{% endblock %}
+{% block content %}
+<section class="container page">
+  <div class="discovery-head">
+    <div>
+      <span class="eyebrow">EVENTS & WORKSHOPS</span>
+      <h1>Find your next session.</h1>
+      <p class="lead">Browse upcoming workshops and reserve a seat in a few clicks.</p>
+    </div>
+  </div>
+  <form class="panel discovery-search" method="get" action="{{ url_for('events') }}">
+    <label>Search by event, session, or venue
+      <input type="search" name="q" value="{{ query }}" maxlength="60" placeholder="e.g. Flask, live systems, or Innovation Lab">
+    </label>
+    <button class="btn primary">Search events</button>
+  </form>
+  {% if cards %}
+  <div class="event-grid">
+    {% for card in cards %}
+    {% set ws = card.ws %}
+    {% set remaining = ws.capacity - card.taken %}
+    <article class="event-card">
+      <div class="event-card-heading">
+        <div>
+          <span class="event-name">{{ ws.event.title }}</span>
+          <h2>{{ ws.title }}</h2>
+        </div>
+        {% if ws.status != 'open' %}
+          <span class="badge closed">Closed</span>
+        {% elif remaining <= 0 %}
+          <span class="badge closed">Sold out</span>
+        {% else %}
+          <span class="badge open">Open</span>
+        {% endif %}
+      </div>
+      <div class="event-info">
+        <div><span class="info-label">Date &amp; time</span><strong>{{ ws.starts_at|dt }}</strong></div>
+        <div><span class="info-label">Location</span><strong>{{ ws.event.venue }}</strong></div>
+      </div>
+      <div class="event-availability">
+        <div class="row between">
+          <span class="info-label">Seats remaining</span>
+          <strong>{{ "{:,}".format(remaining if remaining > 0 else 0) }}</strong>
+        </div>
+        <div class="meter" aria-hidden="true">
+          <i style="width:{{ (100 * card.taken / ws.capacity)|round|int }}%"></i>
+        </div>
+      </div>
+      <div class="event-action">
+        {% if user and user.role == 'participant' and card.already_booked %}
+          <a class="btn ticket-action block" href="{{ url_for('my_sessions') }}">View my ticket</a>
+        {% elif ws.status != 'open' or remaining <= 0 %}
+          <button class="btn block" disabled>{{ 'Session closed' if ws.status != 'open' else 'Sold out' }}</button>
+        {% elif user and user.role == 'participant' %}
+          <form method="post" action="{{ url_for('join', sid=ws.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="btn ticket-action block">Reserve my seat</button>
+          </form>
+        {% elif user %}
+          <a class="btn ticket-action block" href="{{ url_for('dashboard') }}">Open dashboard</a>
+        {% else %}
+          <a class="btn ticket-action block" href="{{ url_for('register') }}">Get a ticket</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="panel empty">
+    {% if query %}No events match "{{ query }}". Try a different event, session, or venue.{% else %}No events are available yet. Check back soon.{% endif %}
+  </div>
+  {% endif %}
+  {% set pagination_endpoint = 'events' %}
+  {% set pagination_args = {'q': query} if query else {} %}
+  {% include "_pagination.html" %}
+  <section class="event-help" aria-labelledby="event-help-title">
+    <div class="event-help-heading">
+      <span class="eyebrow">YOUR VISIT</span>
+      <h2 id="event-help-title">What happens after you book?</h2>
+      <p class="muted">A quick guide from choosing a session to arriving at the venue.</p>
+    </div>
+    <ol class="event-help-grid">
+      <li class="event-help-card">
+        <span class="help-number">01</span>
+        <h3>Reserve your seat</h3>
+        <p>Choose an open session and reserve a place. Your seat is confirmed as soon as the booking is accepted.</p>
+      </li>
+      <li class="event-help-card">
+        <span class="help-number">02</span>
+        <h3>Find your check-in code</h3>
+        <p>After booking, open My tickets to see your entry code. It stays valid until you replace it or it is revoked.</p>
+      </li>
+      <li class="event-help-card">
+        <span class="help-number">03</span>
+        <h3>Check in at the door</h3>
+        <p>Show your current code to the checker at the venue. Repeat scans are safe and never count you twice.</p>
+      </li>
+    </ol>
+    <div class="event-help-note">
+      <span>Already booked?</span>
+      {% if user and user.role == 'participant' %}
+        <a href="{{ url_for('my_sessions') }}">Go to My tickets</a>
+      {% elif user %}
+        <a href="{{ url_for('dashboard') }}">Open your dashboard</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">Sign in to view My tickets</a>
+      {% endif %}
+    </div>
+  </section>
+</section>
+{% endblock %}

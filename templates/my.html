@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block title %}My tickets{% endblock %}
+{% block content %}
+<section class="container page">
+  <div class="page-head"><h1>My tickets</h1><p class="muted">Take a seat in a workshop, then show your check-in code to the volunteer at the door. Your code stays valid until you replace it or it is revoked.</p></div>
+  {% if not cards %}<div class="panel empty">No sessions are published yet. Check back once the organizer adds one.</div>{% endif %}
+  <div class="tickets">
+  {% for c in cards %}{% set ws = c.ws %}
+    <article class="ticket">
+      <div class="main">
+        <div class="row between"><span class="muted">{{ ws.event.title }}</span><span class="badge {{ ws.status }}">{{ ws.status }}</span></div>
+        <h3>{{ ws.title }}</h3>
+        <span>{{ ws.starts_at|dt }} at {{ ws.event.venue }}</span>
+        <div class="meter" aria-hidden="true"><i style="width:{{ (100 * c.taken / ws.capacity)|round|int }}%"></i></div>
+        <span class="tiny muted">{{ c.taken }} of {{ ws.capacity }} seats taken</span>
+      </div>
+      <div class="stub">
+      {% if c.reg and c.reg.checkin %}
+        <span class="badge checked_in">Checked in</span><time class="tiny" data-t="{{ c.reg.checkin.created_at|iso }}"></time>
+      {% elif c.reg %}
+        <span class="tiny muted">Your code</span>
+        {% if c.code %}<span class="code">{{ c.code.code }}</span><span class="tiny muted">Valid until replaced</span>
+        {% else %}<span class="tiny">Your code was revoked.</span>{% endif %}
+        <form method="post" action="{{ url_for('reissue', rid=c.reg.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn small">Get a new code</button></form>
+      {% elif ws.status == 'open' and c.taken < ws.capacity %}
+        <form method="post" action="{{ url_for('join', sid=ws.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn primary">Take a seat</button></form>
+      {% else %}<span class="badge closed">{{ 'Full' if ws.status == 'open' else 'Closed' }}</span>{% endif %}
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+  {% set pagination_endpoint = 'my_sessions' %}
+  {% set pagination_args = {} %}
+  {% include "_pagination.html" %}
+</section>
+{% endblock %}

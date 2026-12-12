@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}{{ 'Create account' if mode == 'register' else 'Sign in' }}{% endblock %}
+{% block content %}
+<section class="container auth"><div class="panel">
+  <h1>{{ 'Create your account' if mode == 'register' else 'Sign in' }}</h1>
+  <p class="muted">{{ 'Participants sign up here. Admin, organizer and checker accounts are managed by the EventSync admin team.' if mode == 'register' else 'Use the email and password for your Participant, Checker, Organizer or Admin account.' }}</p>
+  {% for e in errors %}<div class="flash error" role="alert">{{ e }}</div>{% endfor %}
+  <form method="post" class="stack" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if mode == 'register' %}<label>Full name<input name="name" value="{{ form.get('name', '') }}" required maxlength="80" autocomplete="name"></label>{% endif %}
+    <label>Email<input type="email" name="email" value="{{ form.get('email', '') }}" required maxlength="120" autocomplete="email"></label>
+    <label>Password<input type="password" name="password" required minlength="8" maxlength="128" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"></label>
+    <button class="btn primary block">{{ 'Create account' if mode == 'register' else 'Sign in' }}</button>
+  </form>
+  <p class="tiny muted">{% if mode == 'register' %}Already registered? <a href="{{ url_for('login') }}">Sign in</a>{% else %}New here? <a href="{{ url_for('register') }}">Create an account</a>{% endif %}</p>
+</div></section>
+{% endblock %}

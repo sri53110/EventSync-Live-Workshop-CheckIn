@@ -1,0 +1,8 @@
+<div id="live" class="board" data-org="{{ 1 if user.role in ('organizer', 'admin') else 0 }}" data-session-page="{{ session_pagination.page }}"{% if fixed_status %} data-status="{{ fixed_status }}" data-limit="{{ limit }}"{% endif %}>
+  <div id="bar" class="statusbar">Connecting...</div>
+  <div id="cards" class="counters"></div>
+  <div class="tablewrap"><table id="rows">
+    <thead><tr><th>Participant</th><th>Session</th><th>Status</th><th>Checked in</th>{% if user.role == 'organizer' %}<th>Code</th>{% endif %}</tr></thead>
+    <tbody><tr><td colspan="5" class="empty">Loading the latest check-ins...</td></tr></tbody>
+  </table></div>
+</div>

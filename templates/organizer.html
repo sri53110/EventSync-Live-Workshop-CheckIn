@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block title %}Sessions{% endblock %}
+{% block content %}
+<section class="container page">
+  <div class="page-head"><h1>Events and sessions</h1><p class="muted">Create sessions, set seat capacity, and open or close check-in. Every change is written to the audit log.</p></div>
+  <form class="panel srow" method="post" action="{{ url_for('create_event') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>New event title<input name="title" required minlength="3" maxlength="120" placeholder="Web Development Studio"></label>
+    <label>Venue<input name="venue" required minlength="2" maxlength="120" placeholder="Innovation Lab, Block B"></label>
+    <button class="btn primary">Create event</button>
+  </form>
+  {% for ev in events %}
+  <article class="panel">
+    <h2>{{ ev.title }}</h2><p class="muted">{{ ev.venue }}</p>
+    {% for s in ev.sessions %}
+    <form class="srow" method="post" action="{{ url_for('update_session', sid=s.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Title<input name="title" value="{{ s.title }}" required minlength="3" maxlength="120"></label>
+      <label>Starts<input type="datetime-local" name="starts_at" value="{{ s.starts_at.strftime('%Y-%m-%dT%H:%M') }}" required></label>
+      <label>Capacity<input type="number" name="capacity" min="1" max="{{ max_session_capacity }}" value="{{ s.capacity }}" required></label>
+      <div class="actions">
+        <span class="badge {{ s.status }}">{{ s.status }}</span><span class="tiny muted">{{ counts.get(s.id, 0) }} registered</span>
+        <button class="btn small primary">Save changes</button>
+        <button class="btn small" formaction="{{ url_for('toggle_session', sid=s.id) }}">{{ 'Close check-in' if s.status == 'open' else 'Reopen' }}</button>
+        <a class="btn small" href="{{ url_for('live', session_id=s.id) }}">Open board</a>
+      </div>
+    </form>
+    {% else %}<p class="muted">This event has no sessions yet.</p>{% endfor %}
+    <details><summary>Add a session</summary>
+      <form class="srow" method="post" action="{{ url_for('create_session', eid=ev.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Title<input name="title" required minlength="3" maxlength="120"></label>
+        <label>Starts<input type="datetime-local" name="starts_at" required></label>
+        <label>Capacity<input type="number" name="capacity" min="1" max="{{ max_session_capacity }}" value="30" required></label>
+        <button class="btn primary">Add session</button>
+      </form>
+    </details>
+  </article>
+  {% else %}<div class="panel empty">Create your first event above to start adding sessions.</div>{% endfor %}
+  {% set pagination = event_pagination %}
+  {% set pagination_endpoint = 'organizer' %}
+  {% set pagination_args = {} %}
+  {% include "_pagination.html" %}
+</section>
+{% endblock %}

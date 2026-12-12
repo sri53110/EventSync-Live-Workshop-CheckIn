@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% block title %}Live workshop check-in{% endblock %}
+{% block content %}
+<section class="container hero">
+  <div>
+    <h1>Everyone who walks in gets counted exactly once.</h1>
+    <p class="lead">EventSync gives each registered participant a check-in code, checks it on the server at the door, and updates a live arrivals board for organizers, even when two kiosks scan the same code at the same moment.</p>
+    <div class="cta">
+      <a class="btn primary" href="{{ url_for('events') }}">Find event tickets</a>
+      {% if user %}<a class="btn" href="{{ url_for('dashboard') }}">Open dashboard</a>
+      {% else %}<a class="btn gold" href="{{ url_for('register') }}">Get a workshop ticket</a>{% endif %}
+    </div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="ticket">
+      <div class="main"><b>Flask Foundations</b><span class="muted">Innovation Lab, Block B</span>
+        <div class="meter"><i style="width:60%"></i></div><span class="tiny muted">3 of 5 seats taken</span></div>
+      <div class="stub"><span class="tiny muted">Your code</span><span class="code">K7QX-4M2P</span><span class="tiny">Ready for check-in</span></div>
+    </div>
+    <div class="board mini">
+      <div class="statusbar"><i class="dot live"></i>Live, updated just now</div>
+      <div class="counter"><span class="name">In the room</span>
+        <div class="flaps"><span class="flap flip">0</span><span class="flap flip">3</span><span class="sep">of</span><span class="flap flip">0</span><span class="flap flip">5</span></div></div>
+    </div>
+  </div>
+</section>
+<section class="container steps">
+  <h2>From seat to scan in three steps</h2>
+  <ol>
+    <li><h3>Register for a session</h3><p>Pick a workshop and take a seat. The database enforces the limit, so simultaneous sign-ups can never overbook a room.</p></li>
+    <li><h3>Show your code at the door</h3><p>Your code stays valid until you replace it or it is revoked. If one is lost, get a fresh code and the old one stops working at once.</p></li>
+    <li><h3>Get counted once</h3><p>A volunteer enters your code on a kiosk. Scanning it again anywhere shows your original check-in time and the total does not move.</p></li>
+  </ol>
+</section>
+<section class="container rules">
+  <dl>
+    <div><dt>Seats</dt><dd>Capacity is checked inside the same database statement that books the seat.</dd></div>
+    <div><dt>Check-ins</dt><dd>One per registration, guaranteed by a unique constraint rather than by the browser.</dd></div>
+    <div><dt>Arrivals board</dt><dd>Refreshes every three seconds and tells you plainly when the connection drops.</dd></div>
+    <div><dt>Audit log</dt><dd>Every accepted or rejected action records who acted, when, and what changed.</dd></div>
+  </dl>
+</section>
+{% endblock %}
