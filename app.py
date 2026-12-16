@@ -150,6 +150,54 @@ def create_app(test_config=None):
                 "ON workshop_sessions(starts_at)"
             ))
 
+        admin_password = os.environ.get("EVENTSYNC_ADMIN_PASSWORD")
+        organizer_password = os.environ.get("EVENTSYNC_ORGANIZER_PASSWORD")
+        if not test_config and admin_password is not None and organizer_password is not None:
+            if not (8 <= len(admin_password) <= 128 and
+                    8 <= len(organizer_password) <= 128):
+                raise RuntimeError("Admin/Organizer passwords must be 8-128 characters.")
+
+            try:
+                db.session.execute(text("""
+                    CREATE TABLE IF NOT EXISTS eventsync_bootstrap_flags (
+                        flag VARCHAR(80) PRIMARY KEY,
+                        applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                """))
+                flag = "admin_organizer_passwords_v1"
+                initialized = db.session.execute(
+                    text("SELECT flag FROM eventsync_bootstrap_flags WHERE flag = :flag"),
+                    {"flag": flag}
+                ).first()
+
+                if not initialized:
+                    accounts = [
+                        ("Admin", "admin@eventsync.example", "admin", admin_password),
+                        ("Meera Nair", "organizer@eventsync.example",
+                         "organizer", organizer_password),
+                    ]
+                    for name, email, role, password in accounts:
+                        user = User.query.filter_by(email=email).first()
+                        if not user:
+                            user = User(name=name, email=email, role=role)
+                            db.session.add(user)
+                        user.role = role
+                        user.set_password(password)
+
+                    db.session.execute(
+                        text("""
+                            INSERT INTO eventsync_bootstrap_flags (flag)
+                            VALUES (:flag)
+                        """),
+                        {"flag": flag}
+                    )
+                    app.logger.info("Admin and Organizer credentials initialized.")
+
+                db.session.commit()
+            except Exception:
+                db.session.rollback()
+                raise
+
     # ------------------------------------------------------------------ plumbing
     @app.before_request
     def _load():
