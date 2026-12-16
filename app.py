@@ -66,6 +66,20 @@ def audit(action, entity, entity_id, old, new, result, detail=None, actor=None):
                               detail=(detail or "")[:200]))
 
 
+def is_blocked_demo_user(user):
+    if not user:
+        return False
+    blocked = {
+        x.strip().lower()
+        for x in os.environ.get(
+            "BLOCKED_DEMO_EMAILS",
+            "organizer@eventsync.example"
+        ).split(",")
+        if x.strip()
+    }
+    return user.email.strip().lower() in blocked
+
+
 def role_required(*roles):
     def deco(fn):
         @wraps(fn)
@@ -74,6 +88,11 @@ def role_required(*roles):
                 if request.path.startswith("/api/"):
                     return jsonify(ok=False, error="Sign in required."), 401
                 return redirect(url_for("login", next=request.path))
+
+            if is_blocked_demo_user(g.user):
+                session.clear()
+                abort(403)
+
             if g.user.role not in roles:
                 abort(403)
             return fn(*a, **kw)
@@ -305,15 +324,25 @@ def create_app(test_config=None):
         if request.method == "POST":
             email = (request.form.get("email") or "").strip().lower()
             u = User.query.filter_by(email=email).first()
-            if u and u.check_password(request.form.get("password") or ""):
+
+            if (
+                u
+                and u.check_password(request.form.get("password") or "")
+                and not is_blocked_demo_user(u)
+            ):
                 start_session(u)
                 nxt = request.args.get("next", "")
                 if not nxt.startswith("/") or nxt.startswith("//") or "\\" in nxt:
                     nxt = url_for("dashboard")
                 return redirect(nxt)
+
             app.logger.warning("Failed sign-in for %s", email[:60])
             errors.append("Email or password is incorrect.")
-        return render_template("auth.html", mode="login", errors=errors, form=request.form), (401 if errors else 200)
+
+        return render_template(
+            "auth.html", mode="login",
+            errors=errors, form=request.form
+        ), (401 if errors else 200)
 
     @app.post("/logout")
     def logout():
