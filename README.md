@@ -8,6 +8,7 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env          # then set SECRET_KEY to a long random string
 python seed.py                  # synthetic demo data; prints the demo password once
+python seed.py --reset-demo-password  # rotate demo accounts and print Admin/Organizer logins
 python app.py                   # http://127.0.0.1:5000
 python -m pytest                # 21 tests
 ```
@@ -48,7 +49,7 @@ Admin, checker and organizer accounts are seeded; only participants self-registe
 Hashed passwords (scrypt), CSRF tokens on every POST, HttpOnly and SameSite cookies, CSP and security headers, safe error pages with details only in server logs, an open-redirect guard, and no secrets in the repo (`.env` is git-ignored). Only name, email and check-in times are stored.
 
 ## Deploy notes
-Set `SECRET_KEY` and `COOKIE_SECURE=1`. SQLite is for demos: run a single process, e.g. `gunicorn -w 1 --threads 8 "app:create_app()"`. For several processes use PostgreSQL through `DATABASE_URL`, and run the seat statement in a serializable transaction.
+Set `SECRET_KEY` and `COOKIE_SECURE=1`. To provision the production Admin and Organizer accounts on first startup, set `EVENTSYNC_ADMIN_PASSWORD` and `EVENTSYNC_ORGANIZER_PASSWORD` as secrets in your hosting provider; the login IDs are `admin.new@eventsync.example` and `organizer.new@eventsync.example`. Passwords must be 8-128 characters. Provisioning is one-time and refuses to overwrite an account if either email already exists. Do not put passwords in source control; because the supplied passwords were shared in chat, rotate them before adding them to your host's secret settings, then redeploy/restart the app. SQLite is for demos: run a single process, e.g. `gunicorn -w 1 --threads 8 "app:create_app()"`. For several processes use PostgreSQL through `DATABASE_URL`, and run the seat statement in a serializable transaction.
 
 ## Mentor demo script
 1. Seed, then sign in as `p1` in one browser and `organizer` in another; open the arrivals board.
